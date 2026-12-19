@@ -1,0 +1,262 @@
+
+<div class="admin-page">
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">ADMINISTRATION</span>
+      <h1>User Management</h1>
+      <p>Manage registered users, roles and account access.</p>
+    </div>
+
+    <button class="refresh-btn" (click)="loadUsers()" [disabled]="isLoading">
+      ↻ Refresh Users
+    </button>
+  </header>
+
+  <!-- Messages -->
+  <div class="alert success" *ngIf="successMessage">
+    {{ successMessage }}
+    <button (click)="clearMessages()">×</button>
+  </div>
+
+  <div class="alert error" *ngIf="errorMessage">
+    {{ errorMessage }}
+    <button (click)="clearMessages()">×</button>
+  </div>
+
+  <!-- Statistics -->
+  <section class="stats-grid">
+
+    <div class="stat-card">
+      <span class="stat-label">Total Users</span>
+      <strong>{{ users.length }}</strong>
+      <span class="stat-note">Registered accounts</span>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">Administrators</span>
+      <strong>{{ adminCount }}</strong>
+      <span class="stat-note">ADMIN role</span>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">Project Managers</span>
+      <strong>{{ projectManagerCount }}</strong>
+      <span class="stat-note">PROJECT_MANAGER role</span>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">Regular Users</span>
+      <strong>{{ regularUserCount }}</strong>
+      <span class="stat-note">USER role</span>
+    </div>
+
+  </section>
+
+  <!-- Users -->
+  <section class="users-section">
+
+    <div class="section-heading">
+      <div>
+        <h2>Registered Accounts</h2>
+        <p>
+          {{ activeCount }} active and {{ inactiveCount }} inactive accounts
+        </p>
+      </div>
+    </div>
+
+    <!-- Search and Filters -->
+    <div class="filters">
+
+      <input
+        type="text"
+        placeholder="Search by name or email..."
+        [(ngModel)]="searchText"
+      />
+
+      <select [(ngModel)]="selectedRole">
+        <option value="ALL">All Roles</option>
+        <option value="ADMIN">Admin</option>
+        <option value="PROJECT_MANAGER">Project Manager</option>
+        <option value="USER">User</option>
+      </select>
+
+      <select [(ngModel)]="selectedStatus">
+        <option value="ALL">All Account Statuses</option>
+        <option value="ACTIVE">Active</option>
+        <option value="INACTIVE">Inactive</option>
+      </select>
+
+      <select [(ngModel)]="sortBy">
+        <option value="name">Sort by Name</option>
+        <option value="email">Sort by Email</option>
+        <option value="role">Sort by Role</option>
+        <option value="status">Sort by Status</option>
+      </select>
+
+      <button
+        type="button"
+        class="sort-direction-btn"
+        (click)="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'">
+        {{ sortDirection === 'asc' ? '↑ Ascending' : '↓ Descending' }}
+      </button>
+
+      <button
+        type="button"
+        class="reset-btn"
+        (click)="resetFilters()">
+        Reset Filters
+      </button>
+
+    </div>
+
+    <!-- Result count -->
+    <div class="results-info">
+      Showing {{ filteredUsers.length }} of {{ users.length }} users
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-state" *ngIf="isLoading">
+      Loading registered users...
+    </div>
+
+    <!-- No users -->
+    <div
+      class="empty-state"
+      *ngIf="!isLoading && users.length === 0 && !errorMessage">
+
+      <h3>No registered users found</h3>
+      <p>Users who register will appear here.</p>
+
+    </div>
+
+    <!-- No matching users -->
+    <div
+      class="empty-state"
+      *ngIf="!isLoading && users.length > 0 && filteredUsers.length === 0">
+
+      <h3>No matching users</h3>
+      <p>Try changing your search or filters.</p>
+
+      <button class="reset-btn" (click)="resetFilters()">
+        Clear Filters
+      </button>
+
+    </div>
+
+    <!-- Users Table -->
+    <div
+      class="table-wrapper"
+      *ngIf="!isLoading && filteredUsers.length > 0">
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>
+              <button class="sort-header" (click)="changeSort('name')">
+                User
+                {{ sortBy === 'name' ? (sortDirection === 'asc' ? '↑' : '↓') : '' }}
+              </button>
+            </th>
+
+            <th>
+              <button class="sort-header" (click)="changeSort('email')">
+                Email
+                {{ sortBy === 'email' ? (sortDirection === 'asc' ? '↑' : '↓') : '' }}
+              </button>
+            </th>
+
+            <th>
+              <button class="sort-header" (click)="changeSort('role')">
+                Role
+                {{ sortBy === 'role' ? (sortDirection === 'asc' ? '↑' : '↓') : '' }}
+              </button>
+            </th>
+
+            <th>
+              <button class="sort-header" (click)="changeSort('status')">
+                Account Status
+                {{ sortBy === 'status' ? (sortDirection === 'asc' ? '↑' : '↓') : '' }}
+              </button>
+            </th>
+
+            <th>Manage Access</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let user of filteredUsers">
+
+            <td>
+              <div class="user-cell">
+                <div class="avatar">
+                  {{ user.name.charAt(0).toUpperCase() }}
+                </div>
+
+                <div>
+                  <strong>{{ user.name }}</strong>
+                  <small *ngIf="isCurrentUser(user)">You</small>
+                </div>
+              </div>
+            </td>
+
+            <td>{{ user.email }}</td>
+
+            <td>
+              <select
+                class="role-select"
+                [ngModel]="user.role"
+                (ngModelChange)="updateRole(user, $event)"
+                [disabled]="isCurrentUser(user)">
+
+                <option *ngFor="let role of roles" [value]="role">
+                  {{ role.replace('_', ' ') }}
+                </option>
+
+              </select>
+            </td>
+
+            <td>
+              <div class="status-control">
+
+                <button
+                  type="button"
+                  class="toggle-switch"
+                  [class.enabled]="user.isActive"
+                  role="switch"
+                  [attr.aria-checked]="user.isActive"
+                  [attr.aria-label]="'Change account status for ' + user.name"
+                  [disabled]="isCurrentUser(user)"
+                  (click)="toggleStatus(user)">
+
+                  <span></span>
+                </button>
+
+                <span
+                  class="status-text"
+                  [class.active-text]="user.isActive">
+                  {{ user.isActive ? 'Active' : 'Inactive' }}
+                </span>
+
+              </div>
+            </td>
+
+            <td>
+              <span class="account-label">
+                {{ isCurrentUser(user) ? 'Your account' : 'Manage status' }}
+              </span>
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </section>
+
+</div>

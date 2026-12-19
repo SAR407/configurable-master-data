@@ -1,0 +1,113 @@
+
+<div class="login-page">
+
+    <section class="login-banner">
+        <div class="banner-brand">
+            <div class="brand-logo">M</div>
+            <span>MASTER DATA</span>
+        </div>
+
+        <div class="banner-content">
+            <span class="eyebrow">WELCOME BACK</span>
+
+            <h1>Your data.<br>One powerful workspace.</h1>
+
+            <p>
+                Sign in to access your master data,
+                manage configurations and keep your
+                business information organized.
+            </p>
+
+            <div class="feature-list">
+                <div>✓ Centralized data management</div>
+                <div>✓ Secure user authentication</div>
+                <div>✓ Simplified business workflows</div>
+            </div>
+        </div>
+
+        <div class="banner-footer">
+            Your data. Your workspace. Your control.
+        </div>
+    </section>
+
+    <section class="login-section">
+
+        <div class="login-card">
+
+            <div class="mobile-brand">
+                <div class="brand-logo">M</div>
+                <span>MASTER DATA</span>
+            </div>
+
+            <div class="login-heading">
+                <span class="form-label">ACCOUNT LOGIN</span>
+                <h2>Welcome back!</h2>
+                <p>Enter your credentials to access your workspace.</p>
+            </div>
+
+            <form (ngSubmit)="onLogin()" #loginForm="ngForm">
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        [(ngModel)]="email"
+                        placeholder="name@example.com"
+                        required
+                        email
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        [(ngModel)]="password"
+                        placeholder="Enter your password"
+                        required
+                    />
+                </div>
+
+                @if (errorMessage) {
+                    <div class="error-message">
+                        {{ errorMessage }}
+                    </div>
+                }
+
+                @if (successMessage) {
+                    <div class="success-message">
+                        ✓ {{ successMessage }}
+                    </div>
+                }
+
+                <button
+                    type="submit"
+                    [disabled]="isLoading || loginForm.invalid"
+                >
+                    @if (isLoading) {
+                        Signing in...
+                    } @else {
+                        Sign In <span>→</span>
+                    }
+                </button>
+
+            </form>
+
+            <div class="login-footer">
+                Don't have an account?
+                <a routerLink="/register">Create Account</a>
+            </div>
+
+            <div class="security-note">
+                🔒 Your information is securely protected.
+            </div>
+
+        </div>
+
+    </section>
+
+</div>

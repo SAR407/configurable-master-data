@@ -1,0 +1,549 @@
+<section class="collections-section">
+
+  <!-- PAGE HEADING -->
+  <div class="section-heading">
+    <div>
+      <h2>Your Collections</h2>
+      <p>Manage collection structures and user access.</p>
+    </div>
+
+    <div class="heading-actions">
+      <button
+        class="secondary-btn"
+        type="button"
+        (click)="loadCollections()">
+        ↻ Refresh
+      </button>
+
+      <button
+        class="primary-btn"
+        type="button"
+        (click)="openCreateForm()">
+        + Create Collection
+      </button>
+    </div>
+  </div>
+
+  <!-- SUCCESS MESSAGE -->
+  <div class="success-message" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+
+  <!-- ERROR MESSAGE -->
+  <div class="error-message" *ngIf="errorMessage && !showForm && !showAccessForm">
+    {{ errorMessage }}
+  </div>
+
+  <!-- BUILT-IN COLLECTIONS -->
+  <div class="builtin-section">
+
+    <div class="section-heading">
+      <div>
+        <h3>Built-in Collections</h3>
+        <p>Manage your standard Status and Priority values.</p>
+      </div>
+    </div>
+
+    <div class="collection-grid">
+
+      <article
+        class="collection-card builtin-card"
+        *ngFor="let item of builtInCollections">
+
+        <div class="card-top">
+          <div class="collection-icon">{{ item.icon }}</div>
+          <span class="field-count">Built-in</span>
+        </div>
+
+        <h3>{{ item.name }}</h3>
+
+        <p class="description">
+          {{ item.description }}
+        </p>
+
+        <div class="card-actions">
+          <button
+            type="button"
+            class="view-btn"
+            (click)="manageBuiltInValues(item.type)">
+            Manage Values
+          </button>
+        </div>
+
+      </article>
+
+    </div>
+
+  </div>
+
+  <!-- COLLECTION SEARCH AND FILTERS -->
+  <div class="collection-filters">
+
+    <input
+      type="text"
+      [(ngModel)]="collectionSearchText"
+      placeholder="Search collections by name or description..." />
+
+    <select [(ngModel)]="selectedAccess">
+      <option value="ALL">All Access Types</option>
+      <option value="ALL_USERS">All Users Access</option>
+      <option value="ASSIGNED">Assigned Users Only</option>
+      <option value="NONE">No Users Assigned</option>
+    </select>
+
+    <select [(ngModel)]="selectedFieldCount">
+      <option value="ALL">All Field Counts</option>
+      <option value="SMALL">1–3 Fields</option>
+      <option value="MEDIUM">4–6 Fields</option>
+      <option value="LARGE">7+ Fields</option>
+    </select>
+
+    <select [(ngModel)]="sortBy">
+      <option value="name">Sort by Name</option>
+      <option value="date">Sort by Created Date</option>
+    </select>
+
+    <button
+      type="button"
+      class="filter-direction-btn"
+      (click)="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'">
+      {{ sortDirection === 'asc' ? '↑ Ascending' : '↓ Descending' }}
+    </button>
+
+    <button
+      type="button"
+      class="filter-reset-btn"
+      (click)="resetCollectionFilters()">
+      Reset Filters
+    </button>
+
+  </div>
+
+  <!-- FILTER SUMMARY -->
+  <div class="collection-results">
+    Showing <strong>{{ filteredCollections.length }}</strong>
+    of <strong>{{ collections.length }}</strong> collections
+
+    <span>
+      | All-user access: {{ allUsersAccessCount }}
+      | Individually assigned: {{ assignedAccessCount }}
+    </span>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-state" *ngIf="isLoading">
+    Loading collections...
+  </div>
+
+  <!-- NO COLLECTIONS -->
+  <div
+    class="empty-state"
+    *ngIf="!isLoading && collections.length === 0 && !errorMessage">
+
+    <div class="empty-icon">▤</div>
+    <h3>No collections created yet</h3>
+    <p>Create your first collection to start managing master data.</p>
+
+    <button
+      class="primary-btn"
+      type="button"
+      (click)="openCreateForm()">
+      Create Your First Collection
+    </button>
+  </div>
+
+  <!-- NO FILTER MATCHES -->
+  <div
+    class="empty-state"
+    *ngIf="!isLoading && collections.length > 0 && filteredCollections.length === 0">
+
+    <h3>No matching collections</h3>
+    <p>Try changing your search or filters.</p>
+
+    <button
+      class="secondary-btn"
+      type="button"
+      (click)="resetCollectionFilters()">
+      Clear Filters
+    </button>
+  </div>
+
+  <!-- DYNAMIC COLLECTION CARDS -->
+  <div
+    class="collection-grid"
+    *ngIf="!isLoading && filteredCollections.length > 0">
+
+    <article
+      class="collection-card"
+      *ngFor="let collection of filteredCollections">
+
+      <div class="card-top">
+        <div class="collection-icon">▤</div>
+
+        <span class="field-count">
+          {{ collection.fields.length }} fields
+        </span>
+      </div>
+
+      <h3>{{ collection.name }}</h3>
+
+      <p class="description">
+        {{ collection.description || 'No description provided.' }}
+      </p>
+
+      <div class="field-preview">
+        <span *ngFor="let field of collection.fields.slice(0, 4)">
+          {{ field.label }}
+        </span>
+
+        <span *ngIf="collection.fields.length > 4">
+          +{{ collection.fields.length - 4 }} more
+        </span>
+      </div>
+
+      <div class="access-summary">
+        <span>Access:</span>
+
+        <strong>
+          {{ collection.allowedRoles?.includes('USER')
+            ? 'All users'
+            : (collection.allowedUsers?.length || 0) + ' assigned users' }}
+        </strong>
+      </div>
+
+      <div class="collection-date" *ngIf="collection.createdAt">
+        Created: {{ collection.createdAt | date:'mediumDate' }}
+      </div>
+
+      <div class="card-actions">
+
+        <button
+          class="view-btn"
+          type="button"
+          (click)="manageCollectionRecords(collection._id)">
+          Manage Records
+        </button>
+
+        <button
+          class="edit-btn"
+          type="button"
+          (click)="openEditForm(collection)">
+          Edit
+        </button>
+
+        <button
+          class="access-btn"
+          type="button"
+          (click)="openAccessForm(collection)">
+          Access
+        </button>
+
+        <button
+          class="delete-btn"
+          type="button"
+          (click)="deleteCollection(collection)">
+          Delete
+        </button>
+
+      </div>
+
+    </article>
+
+  </div>
+
+</section>
+
+
+<!-- ================================= -->
+<!-- CREATE / EDIT COLLECTION MODAL -->
+<!-- ================================= -->
+
+<div class="modal-overlay" *ngIf="showForm">
+
+  <div class="modal-container">
+
+    <div class="modal-header">
+
+      <div>
+        <h2>
+          {{ editingId ? 'Edit Collection' : 'Create Collection' }}
+        </h2>
+
+        <p>
+          Define your collection and configure its fields.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="close-btn"
+        (click)="closeForm()">
+        ×
+      </button>
+
+    </div>
+
+    <div class="modal-body">
+
+      <!-- COLLECTION NAME -->
+      <div class="form-group">
+        <label>Collection Name *</label>
+
+        <input
+          type="text"
+          [(ngModel)]="form.name"
+          placeholder="Enter collection name" />
+      </div>
+
+      <!-- DESCRIPTION -->
+      <div class="form-group">
+        <label>Description</label>
+
+        <textarea
+          [(ngModel)]="form.description"
+          placeholder="Enter collection description">
+        </textarea>
+      </div>
+
+      <!-- FIELD HEADING -->
+      <div class="fields-heading">
+
+        <div>
+          <h3>Collection Fields</h3>
+          <p>Define the fields that each record will contain.</p>
+        </div>
+
+        <button
+          type="button"
+          class="secondary-btn"
+          (click)="addField()">
+          + Add Field
+        </button>
+
+      </div>
+
+      <!-- DYNAMIC FIELD EDITOR -->
+      <div
+        class="field-editor"
+        *ngFor="let field of form.fields; let i = index">
+
+        <div class="field-editor-header">
+
+          <strong>Field {{ i + 1 }}</strong>
+
+          <button
+            type="button"
+            class="delete-btn"
+            (click)="removeField(i)">
+            Remove
+          </button>
+
+        </div>
+
+        <!-- FIELD LABEL -->
+        <div class="form-group">
+          <label>Field Label *</label>
+
+          <input
+            type="text"
+            [(ngModel)]="field.label"
+            (ngModelChange)="updateFieldKey(field)"
+            placeholder="Example: Employee Name" />
+        </div>
+
+        <!-- FIELD TYPE -->
+        <div class="form-group">
+          <label>Field Type</label>
+
+          <select [(ngModel)]="field.type">
+            <option value="text">Text</option>
+            <option value="number">Number</option>
+            <option value="dropdown">Dropdown</option>
+            <option value="color">Color</option>
+            <option value="date">Date</option>
+            <option value="boolean">Boolean</option>
+          </select>
+        </div>
+
+        <!-- DROPDOWN OPTIONS -->
+        <div
+          class="form-group"
+          *ngIf="field.type === 'dropdown'">
+
+          <label>Dropdown Options *</label>
+
+          <input
+            type="text"
+            [ngModel]="field.options.join(', ')"
+            (ngModelChange)="updateDropdownOptions(field, $event)"
+            placeholder="Example: Active, Inactive, Pending" />
+
+          <small>
+            Separate each option using a comma.
+          </small>
+
+        </div>
+
+        <!-- REQUIRED -->
+        <label class="checkbox-label">
+          <input
+            type="checkbox"
+            [(ngModel)]="field.required" />
+          Required Field
+        </label>
+
+      </div>
+
+      <!-- FIELD EMPTY STATE -->
+      <div class="empty-fields" *ngIf="form.fields.length === 0">
+        <p>No fields added yet.</p>
+
+        <button
+          type="button"
+          class="secondary-btn"
+          (click)="addField()">
+          + Add Your First Field
+        </button>
+      </div>
+
+      <!-- FORM ERROR -->
+      <div class="error-message" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+    </div>
+
+    <!-- MODAL FOOTER -->
+    <div class="modal-footer">
+
+      <button
+        type="button"
+        class="secondary-btn"
+        (click)="closeForm()">
+        Cancel
+      </button>
+
+      <button
+        type="button"
+        class="primary-btn"
+        [disabled]="isSaving"
+        (click)="saveCollection()">
+
+        {{
+          isSaving
+            ? 'Saving...'
+            : (editingId ? 'Update Collection' : 'Create Collection')
+        }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- ================================= -->
+<!-- ACCESS MANAGEMENT MODAL -->
+<!-- ================================= -->
+
+<div class="modal-overlay" *ngIf="showAccessForm">
+
+  <div class="modal-container">
+
+    <div class="modal-header">
+      <div>
+        <h2>Manage Collection Access</h2>
+        <p *ngIf="selectedCollection">
+          Configure access for {{ selectedCollection.name }}.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="close-btn"
+        (click)="closeForm()">
+        ×
+      </button>
+    </div>
+
+    <div class="modal-body">
+
+      <label class="checkbox-label">
+        <input
+          type="checkbox"
+          [(ngModel)]="accessForm.allUsers" />
+        Allow all USER role members
+      </label>
+
+      <div class="form-group">
+        <label>Search Users</label>
+
+        <input
+          type="text"
+          [(ngModel)]="userSearchText"
+          placeholder="Search by name or email..." />
+      </div>
+
+      <div *ngIf="isLoadingUsers" class="loading-state">
+        Loading users...
+      </div>
+
+      <div
+        class="user-list"
+        *ngIf="!isLoadingUsers">
+
+        <label
+          class="checkbox-label"
+          *ngFor="let user of filteredAccessUsers; trackBy: trackByUserId">
+
+          <input
+            type="checkbox"
+            [checked]="isUserSelected(user._id)"
+            [disabled]="accessForm.allUsers"
+            (change)="toggleUserSelection(user._id, $any($event.target).checked)" />
+
+          <span>
+            <strong>{{ user.name }}</strong>
+            <small>{{ user.email }}</small>
+          </span>
+
+        </label>
+
+        <p
+          class="empty-state"
+          *ngIf="filteredAccessUsers.length === 0">
+          No users found.
+        </p>
+
+      </div>
+
+      <div class="error-message" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+    </div>
+
+    <div class="modal-footer">
+
+      <button
+        type="button"
+        class="secondary-btn"
+        (click)="closeForm()">
+        Cancel
+      </button>
+
+      <button
+        type="button"
+        class="primary-btn"
+        [disabled]="isSaving"
+        (click)="saveAccess()">
+        {{ isSaving ? 'Saving...' : 'Save Access' }}
+      </button>
+
+    </div>
+
+  </div>
+
+</div>

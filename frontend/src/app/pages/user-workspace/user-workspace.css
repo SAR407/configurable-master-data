@@ -1,0 +1,203 @@
+
+.workspace-container {
+  padding: 40px;
+  min-height: 100vh;
+  background: #f7f8fc;
+  font-family: Arial, sans-serif;
+}
+
+.workspace-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 35px;
+}
+
+.eyebrow {
+  color: #7774d8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.workspace-header h1 {
+  color: #20213a;
+  font-size: 30px;
+  margin: 10px 0;
+}
+
+.workspace-header p {
+  color: #85869a;
+  font-size: 14px;
+}
+
+.refresh-btn {
+  background: white;
+  border: 1px solid #e3e4ef;
+  color: #5148c9;
+  padding: 11px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.refresh-btn:hover {
+  background: #f0efff;
+}
+
+.collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 22px;
+}
+
+.collection-card {
+  background: white;
+  padding: 25px;
+  border: 1px solid #ebebf2;
+  border-radius: 14px;
+  transition: 0.2s ease;
+}
+
+.collection-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 30px rgba(35, 32, 90, 0.08);
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.collection-icon,
+.empty-icon {
+  width: 45px;
+  height: 45px;
+  display: grid;
+  place-items: center;
+  background: #efedff;
+  color: #655bd5;
+  border-radius: 11px;
+  font-size: 23px;
+}
+
+.status-badge {
+  background: #e9f8ef;
+  color: #26945a;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.collection-card h3 {
+  color: #282943;
+  font-size: 18px;
+  margin-bottom: 9px;
+}
+
+.description {
+  color: #85869a;
+  font-size: 13px;
+  line-height: 1.6;
+  min-height: 42px;
+}
+
+.card-footer {
+  border-top: 1px solid #f0f0f5;
+  margin-top: 22px;
+  padding-top: 17px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card-footer span {
+  color: #85869a;
+  font-size: 12px;
+}
+
+.open-btn {
+  border: none;
+  background: transparent;
+  color: #6258d3;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.open-btn:hover {
+  color: #3f36a8;
+}
+
+.empty-state,
+.state-card {
+  background: white;
+  border: 1px solid #ebebf2;
+  border-radius: 14px;
+  padding: 65px 20px;
+  text-align: center;
+}
+
+.empty-icon {
+  margin: auto;
+  width: 55px;
+  height: 55px;
+}
+
+.empty-state h2 {
+  color: #282943;
+  font-size: 20px;
+  margin: 20px 0 10px;
+}
+
+.empty-state p,
+.state-card p {
+  color: #85869a;
+  font-size: 14px;
+}
+
+.error-message {
+  padding: 20px;
+  background: #fff0f0;
+  color: #c03939;
+  border-radius: 10px;
+}
+
+.error-message button {
+  margin-left: 12px;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.loader {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #e8e6fa;
+  border-top-color: #655bd5;
+  border-radius: 50%;
+  margin: 0 auto 15px;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 650px) {
+  .workspace-container {
+    padding: 22px;
+  }
+
+  .workspace-header {
+    align-items: flex-start;
+    gap: 15px;
+    flex-direction: column;
+  }
+}

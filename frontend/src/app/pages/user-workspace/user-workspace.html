@@ -1,0 +1,69 @@
+
+<div class="workspace-container">
+
+  <!-- Header -->
+  <div class="workspace-header">
+    <div>
+      <span class="eyebrow">WORKSPACE</span>
+      <h1>My Collections</h1>
+      <p>Access and manage the master data collections assigned to you.</p>
+    </div>
+
+    <button class="refresh-btn" (click)="loadCollections()">
+      ↻ Refresh
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div class="state-card" *ngIf="isLoading">
+    <div class="loader"></div>
+    <p>Loading your collections...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="error-message" *ngIf="!isLoading && errorMessage">
+    {{ errorMessage }}
+    <button (click)="loadCollections()">Try again</button>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state"
+       *ngIf="!isLoading && !errorMessage && collections.length === 0">
+
+    <div class="empty-icon">▤</div>
+    <h2>No collections assigned yet</h2>
+    <p>Your assigned master data collections will appear here.</p>
+  </div>
+
+  <!-- Collections -->
+  <div class="collection-grid"
+       *ngIf="!isLoading && !errorMessage && collections.length > 0">
+
+    <div class="collection-card" *ngFor="let collection of collections">
+
+      <div class="card-top">
+        <div class="collection-icon">▤</div>
+        <span class="status-badge">Available</span>
+      </div>
+
+      <h3>{{ collection.name }}</h3>
+
+      <p class="description">
+        {{ collection.description || 'No description provided.' }}
+      </p>
+
+      <div class="card-footer">
+        <span>{{ collection.fields.length }} fields</span>
+        <button
+  type="button"
+  class="open-btn"
+  (click)="openCollection(collection._id)">
+  View Collection →
+</button>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

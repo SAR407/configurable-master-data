@@ -1,0 +1,320 @@
+<div class="dashboard-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="sidebar-brand">
+      <div class="brand-logo">M</div>
+      <div>
+        <h2>MASTER DATA</h2>
+        <span>MANAGEMENT PORTAL</span>
+      </div>
+    </div>
+
+    <div class="sidebar-label">WORKSPACE</div>
+
+    <a routerLink="/dashboard" class="nav-item active">
+      <span>⌂</span> Overview
+    </a>
+
+    @if (user?.role === 'USER') {
+      <a routerLink="/user-workspace" class="nav-item">
+        <span>▦</span> My Collections
+      </a>
+    }
+
+    @if (user?.role === 'ADMIN' || user?.role === 'PROJECT_MANAGER') {
+      <a routerLink="/configuration-management" class="nav-item">
+        <span>⚙</span>
+        Configuration Management
+      </a>
+
+      <a routerLink="/master-data-management" class="nav-item">
+        <span>▦</span> Master Data
+      </a>
+    }
+
+    @if (user?.role === 'ADMIN') {
+      <a routerLink="/admin-management" class="nav-item">
+        <span>♙</span> User Management
+      </a>
+    }
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-help">
+        <span>✦</span>
+        <strong>Need assistance?</strong>
+        <p>Contact your administrator for support.</p>
+      </div>
+    </div>
+
+  </aside>
+
+
+  <!-- MAIN AREA -->
+  <div class="main-area">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+
+      <div>
+        <span class="breadcrumb">Workspace / Overview</span>
+      </div>
+
+      <div class="profile-container">
+
+        <button
+          class="profile-icon"
+          (click)="toggleProfile()"
+          [attr.aria-expanded]="showProfile">
+
+          {{ user?.name?.charAt(0)?.toUpperCase() || 'U' }}
+
+        </button>
+
+        @if (showProfile) {
+
+          <div class="profile-dropdown">
+
+            <div class="profile-heading">
+
+              <div class="profile-avatar">
+                {{ user?.name?.charAt(0)?.toUpperCase() || 'U' }}
+              </div>
+
+              <div>
+                <h3>{{ user?.name }}</h3>
+                <p>{{ user?.role }}</p>
+              </div>
+
+            </div>
+
+            <div class="profile-details">
+
+              <label>Email Address</label>
+              <p>{{ user?.email }}</p>
+
+              <label>Account Role</label>
+              <p>{{ user?.role }}</p>
+
+            </div>
+
+            <button class="logout-btn" (click)="onLogout()">
+              Logout
+            </button>
+
+          </div>
+
+        }
+
+      </div>
+
+    </header>
+
+
+    <!-- PAGE CONTENT -->
+    <main class="page-content">
+
+      <!-- WORKSPACE CARDS -->
+      <section class="workspace-grid">
+
+        <!-- ADMIN AND PROJECT MANAGER -->
+        @if (user?.role === 'ADMIN' || user?.role === 'PROJECT_MANAGER') {
+
+          <a
+            routerLink="/master-data-management"
+            class="workspace-card">
+
+            <div class="workspace-card-top">
+              <div class="workspace-icon purple">▦</div>
+              <span class="arrow">↗</span>
+            </div>
+
+            <h3>Master Data Management</h3>
+
+            <p>
+              Create and manage collection structures, fields,
+              and user access permissions.
+            </p>
+
+            <span class="card-action">
+              Manage collections →
+            </span>
+
+          </a>
+
+          <a
+            routerLink="/configuration-management"
+            class="workspace-card">
+
+            <div class="workspace-card-top">
+              <div class="workspace-icon blue">⚙</div>
+              <span class="arrow">↗</span>
+            </div>
+
+            <h3>Configuration Management</h3>
+
+            <p>
+              Manage Status, Priority, and actual records for
+              dynamic collections.
+            </p>
+
+            <span class="card-action">
+              Manage configurations &amp; records →
+            </span>
+
+          </a>
+
+        }
+
+
+        <!-- USER ONLY -->
+        @if (user?.role === 'USER') {
+
+          <a
+            routerLink="/user-workspace"
+            class="workspace-card">
+
+            <div class="workspace-card-top">
+              <div class="workspace-icon purple">▦</div>
+              <span class="arrow">↗</span>
+            </div>
+
+            <h3>My Collections</h3>
+
+            <p>
+              View your assigned master data collections
+              and manage their records.
+            </p>
+
+            <span class="card-action">
+              Explore collections →
+            </span>
+
+          </a>
+
+        }
+
+
+        <!-- COMMON ACCOUNT CARD -->
+        <div class="workspace-card info-card">
+
+          <div class="workspace-card-top">
+            <div class="workspace-icon blue">◉</div>
+          </div>
+
+          <h3>My Account</h3>
+
+          <p>
+            You are signed in as
+            <strong>{{ user?.name }}</strong>.
+          </p>
+
+          <span class="account-role">
+            {{ user?.role }}
+          </span>
+
+        </div>
+
+      </section>
+
+
+      <!-- WORKSPACE HEADING -->
+      <section class="section-heading">
+
+        <div>
+          <h2>Your workspace</h2>
+          <p>Access and manage your business data.</p>
+        </div>
+
+      </section>
+
+
+      <!-- GETTING STARTED -->
+      <section class="activity-section">
+
+        <div>
+          <h2>Getting started</h2>
+          <p>Here's how to use your workspace.</p>
+        </div>
+
+        <div class="activity-list">
+
+          @if (user?.role === 'ADMIN' || user?.role === 'PROJECT_MANAGER') {
+
+            <div class="activity-item">
+
+              <div class="activity-number">01</div>
+
+              <div>
+                <h3>Configure Structures in Master Data Management</h3>
+                <p>
+                  Create collections, define fields and types,
+                  and assign collection access.
+                </p>
+              </div>
+
+            </div>
+
+            <div class="activity-item">
+
+              <div class="activity-number">02</div>
+
+              <div>
+                <h3>Manage Values &amp; Records in Configuration Management</h3>
+                <p>
+                  Maintain Status and Priority values and add, edit,
+                  or delete records in dynamic collections.
+                </p>
+              </div>
+
+            </div>
+
+          }
+
+          @if (user?.role === 'USER') {
+
+            <div class="activity-item">
+
+              <div class="activity-number">01</div>
+
+              <div>
+                <h3>Open My Collections</h3>
+                <p>
+                  Explore the collections assigned to your account.
+                </p>
+              </div>
+
+            </div>
+
+            <div class="activity-item">
+
+              <div class="activity-number">02</div>
+
+              <div>
+                <h3>Manage Records</h3>
+                <p>
+                  View, add, edit, and delete records in your
+                  assigned collections.
+                </p>
+              </div>
+
+            </div>
+
+          }
+
+        </div>
+
+      </section>
+
+
+      <!-- FOOTER -->
+      <footer class="dashboard-footer">
+        Master Data Management · Your workspace, all in one place.
+      </footer>
+
+    </main>
+
+  </div>
+
+</div>

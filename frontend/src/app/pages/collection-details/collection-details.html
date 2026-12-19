@@ -1,0 +1,295 @@
+
+<div class="details-container">
+
+  <div class="page-header">
+    <div>
+      <a routerLink="/user-workspace" class="back-link">
+        ← Back to My Collections
+      </a>
+
+      <h1>{{ collection?.name || 'Collection Details' }}</h1>
+
+      <p>
+        {{ collection?.description || 'View and manage collection records.' }}
+      </p>
+    </div>
+
+    <button
+      class="refresh-btn"
+      (click)="loadCollection(collection!._id)"
+      [disabled]="isLoading || !collection">
+      ↻ Refresh
+    </button>
+  </div>
+
+  <div class="message success-message" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+
+  <div class="message error-message" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <div class="state-card" *ngIf="isLoading">
+    <div class="loader"></div>
+    <p>Loading collection records...</p>
+  </div>
+
+  <div *ngIf="!isLoading && collection">
+
+    <!-- Summary -->
+    <div class="summary-card">
+      <div>
+        <span class="summary-label">TOTAL FIELDS</span>
+        <h2>{{ collection.fields.length }}</h2>
+      </div>
+
+      <div>
+        <span class="summary-label">MATCHING RECORDS</span>
+        <h2>{{ filteredRecords.length }}</h2>
+      </div>
+    </div>
+
+    <!-- ADD / EDIT FORM -->
+    <div class="form-card" *ngIf="showForm">
+
+      <div class="form-heading">
+        <div>
+          <h2>{{ isEditMode ? 'Edit Record' : 'Add New Record' }}</h2>
+          <p>Enter the information for this collection.</p>
+        </div>
+
+        <button class="close-btn" (click)="cancelForm()">✕</button>
+      </div>
+
+      <form (ngSubmit)="saveRecord()">
+
+        <div class="dynamic-form-grid">
+
+          <div class="form-group" *ngFor="let field of collection.fields">
+
+            <label>
+              {{ field.label }}
+              <span *ngIf="field.required" class="required">*</span>
+            </label>
+
+            <input
+              *ngIf="field.type === 'text'"
+              type="text"
+              [name]="field.key"
+              [(ngModel)]="formValues[field.key]"
+              [required]="field.required"
+              placeholder="Enter {{ field.label }}">
+
+            <input
+              *ngIf="field.type === 'number'"
+              type="number"
+              [name]="field.key"
+              [(ngModel)]="formValues[field.key]"
+              [required]="field.required"
+              placeholder="Enter {{ field.label }}">
+
+            <select
+              *ngIf="field.type === 'dropdown'"
+              [name]="field.key"
+              [(ngModel)]="formValues[field.key]"
+              [required]="field.required">
+
+              <option value="">Select {{ field.label }}</option>
+
+              <option
+                *ngFor="let option of field.options"
+                [value]="option">
+                {{ option }}
+              </option>
+            </select>
+
+            <input
+              *ngIf="field.type === 'date'"
+              type="date"
+              [name]="field.key"
+              [(ngModel)]="formValues[field.key]"
+              [required]="field.required">
+
+            <input
+              *ngIf="field.type === 'color'"
+              type="color"
+              [name]="field.key"
+              [(ngModel)]="formValues[field.key]"
+              [required]="field.required">
+
+            <label
+              class="checkbox-field"
+              *ngIf="field.type === 'boolean'">
+
+              <input
+                type="checkbox"
+                [name]="field.key"
+                [(ngModel)]="formValues[field.key]">
+
+              <span>Yes / Enabled</span>
+            </label>
+
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="button"
+            class="cancel-btn"
+            (click)="cancelForm()">
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="save-btn"
+            [disabled]="isSaving">
+            {{ isSaving
+              ? 'Saving...'
+              : (isEditMode ? 'Update Record' : 'Save Record') }}
+          </button>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- RECORDS TABLE -->
+    <div class="table-card">
+
+      <div class="table-header">
+        <div>
+          <h2>Collection Records</h2>
+          <p>Search, filter, sort and manage your records.</p>
+        </div>
+
+        <button
+          class="add-btn"
+          *ngIf="!showForm"
+          (click)="openAddForm()">
+          + Add Record
+        </button>
+      </div>
+
+      <!-- Search and filters -->
+      <div class="record-filters">
+
+        <input
+          type="text"
+          [(ngModel)]="searchText"
+          placeholder="Search records...">
+
+        <select [(ngModel)]="searchFieldKey">
+          <option value="ALL">Search all fields</option>
+
+          <option
+            *ngFor="let field of collection.fields"
+            [value]="field.key">
+            Search {{ field.label }}
+          </option>
+        </select>
+
+        <select [(ngModel)]="sortFieldKey">
+          <option value="">No sorting</option>
+
+          <option
+            *ngFor="let field of collection.fields"
+            [value]="field.key">
+            Sort by {{ field.label }}
+          </option>
+        </select>
+
+        <button
+          type="button"
+          class="record-filter-btn"
+          (click)="toggleRecordSortDirection()">
+          {{ sortDirection === 'asc' ? '↑ Ascending' : '↓ Descending' }}
+        </button>
+
+        <button
+          type="button"
+          class="record-filter-btn"
+          (click)="resetRecordFilters()">
+          Reset
+        </button>
+
+      </div>
+
+      <div class="record-count">
+        Showing {{ filteredRecords.length }} of {{ records.length }} loaded records
+      </div>
+
+      <!-- No records -->
+      <div class="empty-state" *ngIf="records.length === 0">
+        <div class="empty-icon">▤</div>
+        <h3>No records found</h3>
+        <p>Start by adding your first record to this collection.</p>
+
+        <button class="add-btn" (click)="openAddForm()">
+          + Add First Record
+        </button>
+      </div>
+
+      <!-- No search results -->
+      <div
+        class="empty-state"
+        *ngIf="records.length > 0 && filteredRecords.length === 0">
+
+        <h3>No matching records</h3>
+        <p>Try another search term or reset your filters.</p>
+
+        <button
+          class="record-filter-btn"
+          (click)="resetRecordFilters()">
+          Clear Filters
+        </button>
+      </div>
+
+      <!-- Records table -->
+      <div
+        class="table-wrapper"
+        *ngIf="filteredRecords.length > 0">
+
+        <table>
+          <thead>
+            <tr>
+              <th *ngFor="let field of collection.fields">
+                {{ field.label }}
+              </th>
+
+              <th class="action-column">ACTIONS</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let record of filteredRecords">
+
+              <td *ngFor="let field of collection.fields">
+                {{ getFieldValue(record, field.key) }}
+              </td>
+
+              <td class="actions">
+                <button
+                  class="edit-btn"
+                  (click)="editRecord(record)">
+                  Edit
+                </button>
+
+                <button
+                  class="delete-btn"
+                  (click)="deleteRecord(record)">
+                  Delete
+                </button>
+              </td>
+
+            </tr>
+          </tbody>
+        </table>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

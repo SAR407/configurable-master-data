@@ -1,0 +1,532 @@
+
+<div class="configuration-page">
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">SYSTEM SETTINGS</span>
+      <h1>Configuration Management</h1>
+      <p>View and manage Status, Priority, and collection records.</p>
+    </div>
+
+    <div>
+      @if (!selectedCollectionId()) {
+        <button class="primary-btn" (click)="openCreateForm()">
+          + Add {{ selectedType() === 'STATUS' ? 'Status' : 'Priority' }}
+        </button>
+      } @else {
+        <button class="primary-btn" (click)="openAddRecordForm()">
+          + Add Record
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- TABS -->
+
+  <div class="tabs">
+
+    <button
+      [class.active]="!selectedCollectionId() && selectedType() === 'STATUS'"
+      (click)="changeType('STATUS')">
+      Status
+    </button>
+
+    <button
+      [class.active]="!selectedCollectionId() && selectedType() === 'PRIORITY'"
+      (click)="changeType('PRIORITY')">
+      Priority
+    </button>
+
+    @for (collection of collections(); track collection._id) {
+      <button
+        [class.active]="selectedCollectionId() === collection._id"
+        (click)="selectCollection(collection)">
+        {{ collection.name }}
+      </button>
+    }
+
+  </div>
+
+  <!-- MESSAGES -->
+
+  @if (message()) {
+    <div class="success-message">
+      {{ message() }}
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="error-message">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- STATUS / PRIORITY FORM -->
+
+  @if (showForm() && !selectedCollectionId()) {
+
+    <section class="configuration-card">
+
+      <h2>
+        {{ editingId() ? 'Edit Configuration' : 'Create Configuration' }}
+      </h2>
+
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label>Name</label>
+          <input
+            type="text"
+            [(ngModel)]="form.name"
+            placeholder="Enter name">
+        </div>
+
+        <div class="form-group">
+          <label>Display Order</label>
+          <input
+            type="number"
+            min="1"
+            [(ngModel)]="form.displayOrder">
+        </div>
+
+        <div class="form-group">
+          <label>Color</label>
+          <input
+            type="color"
+            [(ngModel)]="form.color">
+        </div>
+
+      </div>
+
+      <div class="form-actions">
+        <button class="cancel-btn" (click)="cancelForm()">
+          Cancel
+        </button>
+
+        <button
+          class="primary-btn"
+          [disabled]="isSaving()"
+          (click)="saveConfiguration()">
+          {{ isSaving() ? 'Saving...' : editingId() ? 'Update' : 'Save' }}
+        </button>
+      </div>
+
+    </section>
+  }
+
+  <!-- DYNAMIC COLLECTION RECORD FORM -->
+
+  @if (showRecordForm() && selectedCollectionId() && activeCollection) {
+
+    <section class="configuration-card">
+
+      <h2>
+        {{ editingRecordId() ? 'Edit Record' : 'Add Record' }} — {{ activeCollection.name }}
+      </h2>
+
+      <div class="form-grid">
+
+        @for (field of orderedFields; track field.key) {
+          <div class="form-group">
+            <label>
+              {{ field.label }}
+              @if (field.required) {
+                <span>*</span>
+              }
+            </label>
+
+            @switch (field.type) {
+
+              @case ('number') {
+                <input
+                  type="number"
+                  [name]="field.key"
+                  [(ngModel)]="recordFormValues[field.key]"
+                  [placeholder]="'Enter ' + field.label">
+              }
+
+              @case ('dropdown') {
+                <select
+                  [name]="field.key"
+                  [(ngModel)]="recordFormValues[field.key]">
+                  <option value="">Select {{ field.label }}</option>
+
+                  @for (option of field.options; track option) {
+                    <option [value]="option">{{ option }}</option>
+                  }
+                </select>
+              }
+
+              @case ('color') {
+                <input
+                  type="color"
+                  [name]="field.key"
+                  [(ngModel)]="recordFormValues[field.key]">
+              }
+
+              @case ('date') {
+                <input
+                  type="date"
+                  [name]="field.key"
+                  [(ngModel)]="recordFormValues[field.key]">
+              }
+
+              @case ('boolean') {
+                <label class="checkbox-label">
+                  <input
+                    type="checkbox"
+                    [name]="field.key"
+                    [(ngModel)]="recordFormValues[field.key]">
+                  Enabled / Yes
+                </label>
+              }
+
+              @default {
+                <input
+                  type="text"
+                  [name]="field.key"
+                  [(ngModel)]="recordFormValues[field.key]"
+                  [placeholder]="'Enter ' + field.label">
+              }
+
+            }
+          </div>
+        }
+
+      </div>
+
+      <div class="form-actions">
+
+        <button class="cancel-btn" (click)="cancelRecordForm()">
+          Cancel
+        </button>
+
+        <button
+          class="primary-btn"
+          [disabled]="isRecordSaving()"
+          (click)="saveRecord()">
+          {{ isRecordSaving() ? 'Saving...' : editingRecordId() ? 'Update Record' : 'Save Record' }}
+        </button>
+
+      </div>
+
+    </section>
+  }
+
+  <!-- MAIN DATA DISPLAY -->
+
+  <section class="configuration-card">
+
+    <!-- STATUS / PRIORITY DATA -->
+
+    @if (!selectedCollectionId()) {
+
+      <div class="table-heading">
+
+        <div>
+          <h2>
+            {{ selectedType() === 'STATUS' ? 'Status Values' : 'Priority Values' }}
+          </h2>
+
+          <p>{{ filteredConfigurations.length }} matching configurations</p>
+        </div>
+
+        <!-- REFRESH BUTTON -->
+
+        <button
+          class="refresh-btn"
+          [disabled]="isLoading()"
+          [class.is-loading]="isLoading()"
+          (click)="refreshCurrentView()">
+
+          <span class="refresh-icon">↻</span>
+          {{ isLoading() ? 'Refreshing...' : 'Refresh' }}
+
+        </button>
+
+      </div>
+
+      <!-- STATUS / PRIORITY FILTERS -->
+
+      <div class="configuration-filters">
+
+        <input
+          type="text"
+          placeholder="Search by name..."
+          [ngModel]="searchText()"
+          (ngModelChange)="searchText.set($event)">
+
+        <select
+          [ngModel]="selectedStatus()"
+          (ngModelChange)="selectedStatus.set($event)">
+          <option value="ALL">All</option>
+          <option value="ACTIVE">Active</option>
+          <option value="INACTIVE">Inactive</option>
+        </select>
+
+        <select
+          [ngModel]="sortBy()"
+          (ngModelChange)="sortBy.set($event)">
+          <option value="displayOrder">Display Order</option>
+          <option value="name">Name</option>
+        </select>
+
+        <button
+          class="filter-direction-btn"
+          (click)="toggleSortDirection()">
+          {{ sortDirection() === 'asc' ? '↑ Ascending' : '↓ Descending' }}
+        </button>
+
+        <button class="filter-reset-btn" (click)="resetFilters()">
+          Reset
+        </button>
+
+      </div>
+
+      @if (isLoading()) {
+
+        <div class="empty-state">
+          Loading configurations...
+        </div>
+
+      }
+      @else if (filteredConfigurations.length > 0) {
+
+        <div class="table-wrapper">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Color</th>
+                <th>Display Order</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              @for (item of filteredConfigurations; track item._id) {
+
+                <tr>
+
+                  <td>{{ item.name }}</td>
+
+                  <td>
+                    <span
+                      class="color-preview"
+                      [style.backgroundColor]="item.color">
+                    </span>
+                    {{ item.color }}
+                  </td>
+
+                  <td>{{ item.displayOrder }}</td>
+
+                  <td>
+                    {{ item.isActive ? 'Active' : 'Inactive' }}
+                  </td>
+
+                  <td>
+
+                    <button
+                      class="edit-btn"
+                      (click)="openEditForm(item)">
+                      Edit
+                    </button>
+
+                    <button
+                      class="toggle-btn"
+                      (click)="toggleStatus(item)">
+                      {{ item.isActive ? 'Deactivate' : 'Activate' }}
+                    </button>
+
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      }
+      @else {
+
+        <div class="empty-state">
+
+          @if (configurations().length === 0) {
+            No configurations found. Click Add to create one.
+          } @else {
+            No configurations match your filters.
+          }
+
+        </div>
+
+      }
+
+    }
+
+    <!-- DYNAMIC COLLECTION RECORDS -->
+
+    @if (selectedCollectionId()) {
+
+      <div class="table-heading">
+
+        <div>
+          <h2>{{ activeCollection?.name }} Records</h2>
+
+          <p>
+            {{ filteredRecords.length }} matching records
+            ({{ records().length }} loaded)
+          </p>
+        </div>
+
+        <!-- REFRESH BUTTON -->
+
+        <button
+          class="refresh-btn"
+          [disabled]="isRecordsLoading()"
+          [class.is-loading]="isRecordsLoading()"
+          (click)="refreshCurrentView()">
+
+          <span class="refresh-icon">↻</span>
+          {{ isRecordsLoading() ? 'Refreshing...' : 'Refresh' }}
+
+        </button>
+
+      </div>
+
+      <!-- RECORD SEARCH, FILTER & SORT -->
+
+      <div class="configuration-filters">
+
+        <input
+          type="text"
+          placeholder="Search records..."
+          [ngModel]="recordSearchText()"
+          (ngModelChange)="recordSearchText.set($event)">
+
+        <select
+          [ngModel]="recordSearchFieldKey()"
+          (ngModelChange)="recordSearchFieldKey.set($event)">
+
+          <option value="ALL">All Fields</option>
+
+          @for (field of orderedFields; track field.key) {
+            <option [value]="field.key">{{ field.label }}</option>
+          }
+
+        </select>
+
+        <select
+          [ngModel]="recordSortFieldKey()"
+          (ngModelChange)="recordSortFieldKey.set($event)">
+
+          <option value="">No Sorting</option>
+
+          @for (field of orderedFields; track field.key) {
+            <option [value]="field.key">Sort by {{ field.label }}</option>
+          }
+
+        </select>
+
+        <button
+          class="filter-direction-btn"
+          (click)="toggleRecordSortDirection()">
+          {{ recordSortDirection() === 'asc' ? '↑ Ascending' : '↓ Descending' }}
+        </button>
+
+        <button
+          class="filter-reset-btn"
+          (click)="resetRecordFilters()">
+          Reset
+        </button>
+
+      </div>
+
+      @if (isRecordsLoading()) {
+
+        <div class="empty-state">
+          Loading {{ activeCollection?.name }} records...
+        </div>
+
+      }
+      @else if (filteredRecords.length > 0) {
+
+        <div class="table-wrapper">
+
+          <table>
+
+            <thead>
+              <tr>
+                @for (field of orderedFields; track field.key) {
+                  <th>{{ field.label }}</th>
+                }
+
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              @for (record of filteredRecords; track record._id) {
+
+                <tr>
+
+                  @for (field of orderedFields; track field.key) {
+                    <td>
+                      {{ displayValue(record.values?.[field.key]) }}
+                    </td>
+                  }
+
+                  <td>
+
+                    <button
+                      class="edit-btn"
+                      (click)="openEditRecordForm(record)">
+                      Edit
+                    </button>
+
+                    <button
+                      class="toggle-btn"
+                      (click)="deleteRecord(record)">
+                      Delete
+                    </button>
+
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      }
+      @else {
+
+        <div class="empty-state">
+
+          @if (records().length === 0) {
+            No records have been added to this collection yet.
+          } @else {
+            No records match your search or filters.
+          }
+
+        </div>
+
+      }
+
+    }
+
+  </section>
+
+</div>
